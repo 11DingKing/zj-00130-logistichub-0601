@@ -1,16 +1,39 @@
-import { useState } from 'react';
-import { Card, Table, Tag, Space, Select, Button, Modal, Form, InputNumber, DatePicker, message, Typography, Descriptions, Row, Col, Alert } from 'antd';
-import { 
-  FileTextOutlined, 
-  SearchOutlined, 
+import { useState } from "react";
+import {
+  Card,
+  Table,
+  Tag,
+  Space,
+  Select,
+  Button,
+  Modal,
+  Form,
+  Input,
+  InputNumber,
+  DatePicker,
+  message,
+  Typography,
+  Descriptions,
+  Row,
+  Col,
+  Alert,
+} from "antd";
+import {
+  FileTextOutlined,
+  SearchOutlined,
   PlusOutlined,
   EyeOutlined,
-  StopOutlined
-} from '@ant-design/icons';
-import { leaseAPI, locationAPI } from '../../services/apiEndpoints';
-import { useRequest } from '../../hooks/useRequest';
-import { STATUS_MAP, BILLING_METHOD_MAP, formatCapacity, formatCurrency } from '../../utils/constants';
-import dayjs from 'dayjs';
+  StopOutlined,
+} from "@ant-design/icons";
+import { leaseAPI, locationAPI } from "../../services/apiEndpoints";
+import { useRequest } from "../../hooks/useRequest";
+import {
+  STATUS_MAP,
+  BILLING_METHOD_MAP,
+  formatCapacity,
+  formatCurrency,
+} from "../../utils/constants";
+import dayjs from "dayjs";
 
 const { Title, Text } = Typography;
 const { Option } = Select;
@@ -22,12 +45,14 @@ const MerchantLeases = () => {
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [form] = Form.useForm();
 
-  const { data: leases, loading, run: fetchLeases } = useRequest(
-    () => leaseAPI.getMyLeases()
-  );
+  const {
+    data: leases,
+    loading,
+    run: fetchLeases,
+  } = useRequest(() => leaseAPI.getMyLeases());
   const { data: availableLocations } = useRequest(
     () => locationAPI.getAvailable(),
-    false
+    false,
   );
 
   const handleViewLease = async (leaseId) => {
@@ -36,23 +61,23 @@ const MerchantLeases = () => {
       setSelectedLease(response.data);
       setDetailModalVisible(true);
     } catch (err) {
-      message.error('获取租约详情失败');
+      message.error("获取租约详情失败");
     }
   };
 
   const handleTerminate = async (leaseId) => {
     Modal.confirm({
-      title: '确认终止租约',
-      content: '终止前请确保该库位下的库存已全部出库。',
+      title: "确认终止租约",
+      content: "终止前请确保该库位下的库存已全部出库。",
       onOk: async () => {
         try {
           await leaseAPI.terminate(leaseId);
-          message.success('租约终止申请已提交');
+          message.success("租约终止申请已提交");
           fetchLeases();
         } catch (err) {
-          message.error(err.response?.data?.error || '终止失败');
+          message.error(err.response?.data?.error || "终止失败");
         }
-      }
+      },
     });
   };
 
@@ -61,21 +86,21 @@ const MerchantLeases = () => {
       const values = await form.validateFields();
       await leaseAPI.create({
         ...values,
-        startDate: values.startDate?.format('YYYY-MM-DD'),
-        endDate: values.endDate?.format('YYYY-MM-DD')
+        startDate: values.startDate?.format("YYYY-MM-DD"),
+        endDate: values.endDate?.format("YYYY-MM-DD"),
       });
-      message.success('租约申请提交成功，等待审核');
+      message.success("租约申请提交成功，等待审核");
       setCreateModalVisible(false);
       form.resetFields();
       fetchLeases();
     } catch (err) {
-      message.error(err.response?.data?.error || '提交失败');
+      message.error(err.response?.data?.error || "提交失败");
     }
   };
 
   const handleOpenCreate = async () => {
     try {
-      await availableLocations.refetch?.();
+      await availableLocations.refresh?.();
       setCreateModalVisible(true);
     } catch (e) {
       setCreateModalVisible(true);
@@ -84,91 +109,105 @@ const MerchantLeases = () => {
 
   const columns = [
     {
-      title: '租约ID',
-      dataIndex: 'id',
-      width: 80
+      title: "租约ID",
+      dataIndex: "id",
+      width: 80,
     },
     {
-      title: '库位',
-      dataIndex: 'location_code',
-      width: 120
+      title: "库位",
+      dataIndex: "location_code",
+      width: 120,
     },
     {
-      title: '仓库',
-      dataIndex: 'warehouse_name',
-      width: 140
+      title: "仓库",
+      dataIndex: "warehouse_name",
+      width: 140,
     },
     {
-      title: '存储品类',
-      dataIndex: 'category_name',
-      width: 100
-    },
-    {
-      title: '约定容量',
-      dataIndex: 'agreed_capacity',
+      title: "存储品类",
+      dataIndex: "category_name",
       width: 100,
-      render: (v) => formatCapacity(v)
     },
     {
-      title: '当前库存',
-      dataIndex: 'current_stock',
+      title: "约定容量",
+      dataIndex: "agreed_capacity",
       width: 100,
-      render: (v) => v || 0
+      render: (v) => formatCapacity(v),
     },
     {
-      title: '计费方式',
-      dataIndex: 'billing_method',
+      title: "当前库存",
+      dataIndex: "current_stock",
       width: 100,
-      render: (v) => BILLING_METHOD_MAP[v] || v
+      render: (v) => v || 0,
     },
     {
-      title: '单价',
-      dataIndex: 'unit_price',
+      title: "计费方式",
+      dataIndex: "billing_method",
       width: 100,
-      render: (v, r) => `${formatCurrency(v)}/${r.billing_method === 'daily' ? '天' : r.billing_method === 'monthly' ? '月' : r.billing_method === 'per_pallet' ? '托' : 'm³'}`
+      render: (v) => BILLING_METHOD_MAP[v] || v,
     },
     {
-      title: '租期',
-      dataIndex: 'start_date',
+      title: "单价",
+      dataIndex: "unit_price",
+      width: 100,
+      render: (v, r) =>
+        `${formatCurrency(v)}/${r.billing_method === "daily" ? "天" : r.billing_method === "monthly" ? "月" : r.billing_method === "per_pallet" ? "托" : "m³"}`,
+    },
+    {
+      title: "租期",
+      dataIndex: "start_date",
       width: 180,
-      render: (v, r) => `${v} ~ ${r.end_date || '长期'}`
+      render: (v, r) => `${v} ~ ${r.end_date || "长期"}`,
     },
     {
-      title: '状态',
-      dataIndex: 'status',
+      title: "状态",
+      dataIndex: "status",
       width: 100,
       render: (v) => {
         const status = STATUS_MAP[v];
         return <Tag color={status?.color}>{status?.text}</Tag>;
-      }
+      },
     },
     {
-      title: '操作',
-      key: 'action',
+      title: "操作",
+      key: "action",
       width: 150,
       render: (_, r) => (
         <Space>
-          <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => handleViewLease(r.id)}>
+          <Button
+            type="link"
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => handleViewLease(r.id)}
+          >
             详情
           </Button>
-          {r.status === 'active' && (
-            <Button type="link" size="small" danger icon={<StopOutlined />} onClick={() => handleTerminate(r.id)}>
+          {r.status === "active" && (
+            <Button
+              type="link"
+              size="small"
+              danger
+              icon={<StopOutlined />}
+              onClick={() => handleTerminate(r.id)}
+            >
               终止
             </Button>
           )}
         </Space>
-      )
-    }
+      ),
+    },
   ];
 
   return (
     <div>
       <div className="page-header">
-        <Title level={3} style={{ margin: 0, marginBottom: 8 }}>租约管理</Title>
+        <Title level={3} style={{ margin: 0, marginBottom: 8 }}>
+          租约管理
+        </Title>
         <Text type="secondary">管理您的库位租赁申请和租约</Text>
       </div>
 
-      <Card 
+      <Card
         className="card-shadow"
         title="我的租约"
         extra={
@@ -185,10 +224,16 @@ const MerchantLeases = () => {
               <Option value="expired">已过期</Option>
               <Option value="terminated">已终止</Option>
             </Select>
-            <Button type="primary" icon={<PlusOutlined />} onClick={handleOpenCreate}>
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={handleOpenCreate}
+            >
               申请新租约
             </Button>
-            <Button icon={<SearchOutlined />} onClick={fetchLeases}>刷新</Button>
+            <Button icon={<SearchOutlined />} onClick={fetchLeases}>
+              刷新
+            </Button>
           </Space>
         }
       >
@@ -208,7 +253,7 @@ const MerchantLeases = () => {
           pagination={{
             pageSize: 10,
             showSizeChanger: true,
-            showTotal: (total) => `共 ${total} 条租约`
+            showTotal: (total) => `共 ${total} 条租约`,
           }}
         />
       </Card>
@@ -221,42 +266,72 @@ const MerchantLeases = () => {
         width={700}
       >
         {selectedLease && (
-          <Space direction="vertical" size={16} style={{ width: '100%' }}>
+          <Space direction="vertical" size={16} style={{ width: "100%" }}>
             <Descriptions column={2} bordered size="small">
               <Descriptions.Item label="状态">
                 <Tag color={STATUS_MAP[selectedLease.status]?.color}>
                   {STATUS_MAP[selectedLease.status]?.text}
                 </Tag>
               </Descriptions.Item>
-              <Descriptions.Item label="库位">{selectedLease.location_code}</Descriptions.Item>
-              <Descriptions.Item label="仓库">{selectedLease.warehouse_name}</Descriptions.Item>
-              <Descriptions.Item label="库位温区">{selectedLease.location_temp_zone}</Descriptions.Item>
-              <Descriptions.Item label="存储品类">{selectedLease.category_name}</Descriptions.Item>
-              <Descriptions.Item label="品类单位">{selectedLease.category_unit}</Descriptions.Item>
-              <Descriptions.Item label="约定容量">{formatCapacity(selectedLease.agreed_capacity)}</Descriptions.Item>
-              <Descriptions.Item label="库位总容量">{formatCapacity(selectedLease.location_capacity)}</Descriptions.Item>
-              <Descriptions.Item label="计费方式">{BILLING_METHOD_MAP[selectedLease.billing_method]}</Descriptions.Item>
-              <Descriptions.Item label="单价">{formatCurrency(selectedLease.unit_price)}</Descriptions.Item>
-              <Descriptions.Item label="开始日期">{selectedLease.start_date}</Descriptions.Item>
-              <Descriptions.Item label="结束日期">{selectedLease.end_date || '长期'}</Descriptions.Item>
+              <Descriptions.Item label="库位">
+                {selectedLease.location_code}
+              </Descriptions.Item>
+              <Descriptions.Item label="仓库">
+                {selectedLease.warehouse_name}
+              </Descriptions.Item>
+              <Descriptions.Item label="库位温区">
+                {selectedLease.location_temp_zone}
+              </Descriptions.Item>
+              <Descriptions.Item label="存储品类">
+                {selectedLease.category_name}
+              </Descriptions.Item>
+              <Descriptions.Item label="品类单位">
+                {selectedLease.category_unit}
+              </Descriptions.Item>
+              <Descriptions.Item label="约定容量">
+                {formatCapacity(selectedLease.agreed_capacity)}
+              </Descriptions.Item>
+              <Descriptions.Item label="库位总容量">
+                {formatCapacity(selectedLease.location_capacity)}
+              </Descriptions.Item>
+              <Descriptions.Item label="计费方式">
+                {BILLING_METHOD_MAP[selectedLease.billing_method]}
+              </Descriptions.Item>
+              <Descriptions.Item label="单价">
+                {formatCurrency(selectedLease.unit_price)}
+              </Descriptions.Item>
+              <Descriptions.Item label="开始日期">
+                {selectedLease.start_date}
+              </Descriptions.Item>
+              <Descriptions.Item label="结束日期">
+                {selectedLease.end_date || "长期"}
+              </Descriptions.Item>
             </Descriptions>
 
             {selectedLease.inventory?.length > 0 && (
               <Card title="当前库存" size="small" type="inner">
                 <Table
                   columns={[
-                    { title: '批次号', dataIndex: 'batch_no', width: 140 },
-                    { title: '品类', dataIndex: 'category_name' },
-                    { title: '数量', dataIndex: 'quantity', render: (v, r) => `${v} ${r.unit}` },
-                    { title: '入库日期', dataIndex: 'inbound_date', render: v => dayjs(v).format('YYYY-MM-DD') },
-                    { 
-                      title: '状态', 
-                      dataIndex: 'status', 
-                      render: v => {
+                    { title: "批次号", dataIndex: "batch_no", width: 140 },
+                    { title: "品类", dataIndex: "category_name" },
+                    {
+                      title: "数量",
+                      dataIndex: "quantity",
+                      render: (v, r) => `${v} ${r.unit}`,
+                    },
+                    {
+                      title: "入库日期",
+                      dataIndex: "inbound_date",
+                      render: (v) => dayjs(v).format("YYYY-MM-DD"),
+                    },
+                    {
+                      title: "状态",
+                      dataIndex: "status",
+                      render: (v) => {
                         const status = STATUS_MAP[v];
                         return <Tag color={status?.color}>{status?.text}</Tag>;
-                      }
-                    }
+                      },
+                    },
                   ]}
                   dataSource={selectedLease.inventory}
                   rowKey="id"
@@ -293,12 +368,13 @@ const MerchantLeases = () => {
               <Form.Item
                 name="locationId"
                 label="选择库位"
-                rules={[{ required: true, message: '请选择库位' }]}
+                rules={[{ required: true, message: "请选择库位" }]}
               >
                 <Select placeholder="请选择库位">
-                  {availableLocations?.map(loc => (
+                  {availableLocations?.map((loc) => (
                     <Option key={loc.id} value={loc.id}>
-                      {loc.code} ({loc.warehouse_name}, {formatCapacity(loc.available_capacity)}可用)
+                      {loc.code} ({loc.warehouse_name},{" "}
+                      {formatCapacity(loc.available_capacity)}可用)
                     </Option>
                   ))}
                 </Select>
@@ -308,7 +384,7 @@ const MerchantLeases = () => {
               <Form.Item
                 name="categoryId"
                 label="存储品类"
-                rules={[{ required: true, message: '请选择品类' }]}
+                rules={[{ required: true, message: "请选择品类" }]}
               >
                 <Select placeholder="请选择品类">
                   <Option value={1}>大米</Option>
@@ -333,16 +409,16 @@ const MerchantLeases = () => {
               <Form.Item
                 name="agreedCapacity"
                 label="约定容量 (m³)"
-                rules={[{ required: true, message: '请输入约定容量' }]}
+                rules={[{ required: true, message: "请输入约定容量" }]}
               >
-                <InputNumber min={0} step={0.1} style={{ width: '100%' }} />
+                <InputNumber min={0} step={0.1} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
             <Col span={12}>
               <Form.Item
                 name="billingMethod"
                 label="计费方式"
-                rules={[{ required: true, message: '请选择计费方式' }]}
+                rules={[{ required: true, message: "请选择计费方式" }]}
               >
                 <Select placeholder="请选择计费方式">
                   <Option value="daily">按天计费</Option>
@@ -358,26 +434,23 @@ const MerchantLeases = () => {
               <Form.Item
                 name="unitPrice"
                 label="单价 (元)"
-                rules={[{ required: true, message: '请输入单价' }]}
+                rules={[{ required: true, message: "请输入单价" }]}
               >
-                <InputNumber min={0} step={0.01} style={{ width: '100%' }} />
+                <InputNumber min={0} step={0.01} style={{ width: "100%" }} />
               </Form.Item>
             </Col>
             <Col span={6}>
               <Form.Item
                 name="startDate"
                 label="开始日期"
-                rules={[{ required: true, message: '请选择开始日期' }]}
+                rules={[{ required: true, message: "请选择开始日期" }]}
               >
-                <DatePicker style={{ width: '100%' }} />
+                <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
             <Col span={6}>
-              <Form.Item
-                name="endDate"
-                label="结束日期"
-              >
-                <DatePicker style={{ width: '100%' }} />
+              <Form.Item name="endDate" label="结束日期">
+                <DatePicker style={{ width: "100%" }} />
               </Form.Item>
             </Col>
           </Row>
