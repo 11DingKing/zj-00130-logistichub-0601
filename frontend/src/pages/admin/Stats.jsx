@@ -21,6 +21,9 @@ import {
   SendOutlined,
   TeamOutlined,
   SearchOutlined,
+  SwapOutlined,
+  DollarOutlined,
+  FileTextOutlined,
 } from "@ant-design/icons";
 import { statsAPI } from "../../services/apiEndpoints";
 import { useRequest } from "../../hooks/useRequest";
@@ -70,6 +73,22 @@ const AdminStats = () => {
     loading: txnLoading,
     run: fetchTransactions,
   } = useRequest(() => statsAPI.getTransactions({ days: daysFilter }), false);
+  const {
+    data: warehouseTurnover,
+    loading: wtLoading,
+    run: fetchWarehouseTurnover,
+  } = useRequest(
+    () => statsAPI.getWarehouseTurnover({ days: daysFilter }),
+    false,
+  );
+  const {
+    data: warehouseIncome,
+    loading: wiLoading,
+    run: fetchWarehouseIncome,
+  } = useRequest(
+    () => statsAPI.getWarehouseIncome({ days: daysFilter }),
+    false,
+  );
 
   const fetchAllData = () => {
     fetchUtilization();
@@ -77,6 +96,8 @@ const AdminStats = () => {
     fetchTimeliness();
     fetchSlowRatio();
     fetchTransactions();
+    fetchWarehouseTurnover();
+    fetchWarehouseIncome();
   };
 
   useEffect(() => {
@@ -193,6 +214,76 @@ const AdminStats = () => {
           data: dates.map((d) => dateMap[d]?.outbound || 0),
           smooth: true,
           itemStyle: { color: "#1890ff" },
+        },
+      ],
+    };
+  };
+
+  const getWarehouseTurnoverChart = () => {
+    if (!warehouseTurnover?.warehouses) return {};
+    return {
+      tooltip: { trigger: "axis" },
+      legend: { data: ["周转次数", "周转天数"] },
+      xAxis: {
+        type: "category",
+        data: warehouseTurnover.warehouses.map((w) => w.name),
+      },
+      yAxis: [
+        {
+          type: "value",
+          name: "周转次数",
+          position: "left",
+        },
+        {
+          type: "value",
+          name: "周转天数",
+          position: "right",
+        },
+      ],
+      series: [
+        {
+          name: "周转次数",
+          type: "bar",
+          data: warehouseTurnover.warehouses.map((w) => w.turnoverRate),
+          itemStyle: { color: "#1890ff" },
+          yAxisIndex: 0,
+        },
+        {
+          name: "周转天数",
+          type: "line",
+          data: warehouseTurnover.warehouses.map((w) => w.turnoverDays || 0),
+          itemStyle: { color: "#fa8c16" },
+          yAxisIndex: 1,
+        },
+      ],
+    };
+  };
+
+  const getWarehouseIncomeChart = () => {
+    if (!warehouseIncome?.monthly) return {};
+    const months = warehouseIncome.monthly.map((m) => m.period);
+    return {
+      tooltip: { trigger: "axis", formatter: "{b}<br/>仓储收入: ¥{c}" },
+      xAxis: {
+        type: "category",
+        data: months,
+      },
+      yAxis: {
+        type: "value",
+        name: "仓储收入(元)",
+        axisLabel: { formatter: "¥{value}" },
+      },
+      series: [
+        {
+          name: "仓储收入",
+          type: "bar",
+          data: warehouseIncome.monthly.map((m) => m.total),
+          itemStyle: { color: "#52c41a" },
+          label: {
+            show: true,
+            position: "top",
+            formatter: "¥{c}",
+          },
         },
       ],
     };
@@ -596,6 +687,256 @@ const AdminStats = () => {
               ]}
               dataSource={transactions?.topMerchants || []}
               loading={txnLoading}
+              rowKey="id"
+              pagination={false}
+            />
+          </Card>
+        </TabPane>
+
+        <TabPane
+          tab={
+            <Space>
+              <SwapOutlined /> 仓库周转
+            </Space>
+          }
+          key="warehouseTurnover"
+        >
+          <Row gutter={[16, 16]}>
+            <Col span={8}>
+              <Card className="card-shadow">
+                <Statistic
+                  title={
+                    <Space>
+                      <RiseOutlined /> 整体周转次数
+                    </Space>
+                  }
+                  value={warehouseTurnover?.overall?.turnoverRate || 0}
+                  suffix="次"
+                  precision={2}
+                  valueStyle={{ color: "#1890ff" }}
+                />
+              </Card>
+            </Col>
+            <Col span={8}>
+              <Card className="card-shadow">
+                <Statistic
+                  title={
+                    <Space>
+                      <ClockCircleOutlined /> 整体周转天数
+                    </Space>
+                  }
+                  value={warehouseTurnover?.overall?.turnoverDays || "-"}
+                  suffix="天"
+                  precision={1}
+                  valueStyle={{ color: "#52c41a" }}
+                />
+              </Card>
+            </Col>
+            <Col span={8}>
+              <Card className="card-shadow">
+                <Statistic
+                  title={
+                    <Space>
+                      <SwapOutlined /> 移库次数
+                    </Space>
+                  }
+                  value={warehouseTurnover?.overall?.transferCount || 0}
+                  suffix="次"
+                  valueStyle={{ color: "#fa8c16" }}
+                />
+              </Card>
+            </Col>
+          </Row>
+
+          <Card
+            className="card-shadow"
+            style={{ marginTop: 16 }}
+            title="各仓库周转情况"
+          >
+            <ReactECharts
+              option={getWarehouseTurnoverChart()}
+              style={{ height: 350 }}
+              notMerge
+            />
+          </Card>
+
+          <Card
+            className="card-shadow"
+            style={{ marginTop: 16 }}
+            title="各仓库周转明细"
+          >
+            <Table
+              columns={[
+                { title: "仓库", dataIndex: "name", width: 150 },
+                {
+                  title: "出库量",
+                  dataIndex: "outboundQuantity",
+                  width: 120,
+                  render: (v) => (
+                    <Tag color="primary">{v?.toFixed(0) || 0}</Tag>
+                  ),
+                },
+                {
+                  title: "平均库存",
+                  dataIndex: "avgStock",
+                  width: 120,
+                  render: (v) => <Tag color="cyan">{v?.toFixed(0) || 0}</Tag>,
+                },
+                {
+                  title: "周转次数",
+                  dataIndex: "turnoverRate",
+                  width: 120,
+                  render: (v) => (
+                    <Text strong style={{ color: "#1890ff" }}>
+                      {v?.toFixed(2) || 0}
+                    </Text>
+                  ),
+                },
+                {
+                  title: "周转天数",
+                  dataIndex: "turnoverDays",
+                  width: 120,
+                  render: (v) => (
+                    <Text strong style={{ color: "#52c41a" }}>
+                      {v?.toFixed(1) || "-"}
+                    </Text>
+                  ),
+                },
+                {
+                  title: "移库次数",
+                  dataIndex: "transferCount",
+                  width: 100,
+                  render: (v) => <Tag color="orange">{v || 0}</Tag>,
+                },
+              ]}
+              dataSource={warehouseTurnover?.warehouses || []}
+              loading={wtLoading}
+              rowKey="id"
+              pagination={false}
+            />
+          </Card>
+        </TabPane>
+
+        <TabPane
+          tab={
+            <Space>
+              <DollarOutlined /> 仓储收入
+            </Space>
+          }
+          key="warehouseIncome"
+        >
+          <Row gutter={[16, 16]}>
+            <Col span={8}>
+              <Card className="card-shadow">
+                <Statistic
+                  title={
+                    <Space>
+                      <DollarOutlined /> 总仓储收入
+                    </Space>
+                  }
+                  value={warehouseIncome?.overall?.total || 0}
+                  prefix="¥"
+                  precision={2}
+                  valueStyle={{ color: "#52c41a" }}
+                />
+              </Card>
+            </Col>
+            <Col span={8}>
+              <Card className="card-shadow">
+                <Statistic
+                  title={
+                    <Space>
+                      <FileTextOutlined /> 已生成账单
+                    </Space>
+                  }
+                  value={warehouseIncome?.overall?.billCount || 0}
+                  suffix="张"
+                  valueStyle={{ color: "#1890ff" }}
+                />
+              </Card>
+            </Col>
+            <Col span={8}>
+              <Card className="card-shadow">
+                <Statistic
+                  title={
+                    <Space>
+                      <DollarOutlined /> 平均月收入
+                    </Space>
+                  }
+                  value={warehouseIncome?.overall?.avgMonthly || 0}
+                  prefix="¥"
+                  precision={2}
+                  valueStyle={{ color: "#fa8c16" }}
+                />
+              </Card>
+            </Col>
+          </Row>
+
+          <Card
+            className="card-shadow"
+            style={{ marginTop: 16 }}
+            title="月度仓储收入趋势"
+          >
+            <ReactECharts
+              option={getWarehouseIncomeChart()}
+              style={{ height: 350 }}
+              notMerge
+            />
+          </Card>
+
+          <Card
+            className="card-shadow"
+            style={{ marginTop: 16 }}
+            title="各仓库收入明细"
+          >
+            <Table
+              columns={[
+                { title: "仓库", dataIndex: "name", width: 150 },
+                {
+                  title: "已收金额",
+                  dataIndex: "paid",
+                  width: 120,
+                  render: (v) => (
+                    <Text strong style={{ color: "#52c41a" }}>
+                      ¥{v?.toFixed(2) || 0}
+                    </Text>
+                  ),
+                },
+                {
+                  title: "待收金额",
+                  dataIndex: "unpaid",
+                  width: 120,
+                  render: (v) => (
+                    <Text strong style={{ color: "#fa8c16" }}>
+                      ¥{v?.toFixed(2) || 0}
+                    </Text>
+                  ),
+                },
+                {
+                  title: "总收入",
+                  dataIndex: "total",
+                  width: 120,
+                  render: (v) => (
+                    <Text strong style={{ color: "#1890ff" }}>
+                      ¥{v?.toFixed(2) || 0}
+                    </Text>
+                  ),
+                },
+                {
+                  title: "账单数",
+                  dataIndex: "billCount",
+                  width: 100,
+                  render: (v) => <Tag color="cyan">{v || 0} 张</Tag>,
+                },
+                {
+                  title: "收费商户",
+                  dataIndex: "merchantCount",
+                  width: 100,
+                  render: (v) => <Tag color="purple">{v || 0} 家</Tag>,
+                },
+              ]}
+              dataSource={warehouseIncome?.byWarehouse || []}
+              loading={wiLoading}
               rowKey="id"
               pagination={false}
             />
