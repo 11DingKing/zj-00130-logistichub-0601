@@ -45,6 +45,7 @@ const initDB = () => {
       temperature_zone TEXT DEFAULT 'normal' CHECK(temperature_zone IN ('normal', 'cold', 'frozen', 'constant')),
       allowed_categories TEXT,
       status TEXT DEFAULT 'available' CHECK(status IN ('available', 'occupied', 'locked', 'maintenance')),
+      version INTEGER DEFAULT 0,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (warehouse_id) REFERENCES warehouses(id)
@@ -97,6 +98,8 @@ const initDB = () => {
       inbound_date DATE NOT NULL,
       status TEXT DEFAULT 'normal' CHECK(status IN ('normal', 'near_expiry', 'expired', 'locked', 'slow_moving')),
       last_outbound_date DATE,
+      last_move_date DATE,
+      version INTEGER DEFAULT 0,
       remarks TEXT,
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
